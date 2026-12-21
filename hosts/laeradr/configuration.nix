@@ -342,7 +342,7 @@
       in [
         [
           "--filter-tcp=443"
-          "--hostlist-domains=discord.com,discord.gg,discordapp.com,discordapp.net,discord.media,discordvoice.com"
+          "--hostlist-domains=discord.com,discord.gg,discordapp.com,discordapp.net,discord.media,discordvoice.com,ru-edge.143aim.club"
           "--dpi-desync=multisplit"
           "--dpi-desync-split-seqovl=568"
           "--dpi-desync-split-pos=1"
