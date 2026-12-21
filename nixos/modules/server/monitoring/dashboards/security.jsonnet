@@ -1,5 +1,6 @@
 local g = import 'github.com/grafana/grafonnet/gen/grafonnet-v13.0.0/main.libsonnet';
 local prom = '${DS_PROMETHEUS}';
+local network = import 'network.jsonnet';
 local loki = '${DS_LOKI}';
 local age = 'time() - sccl_security_last_success_seconds{job="node"}';
 local fresh = ' and on(instance) (' + age + ' < 60)';
@@ -37,6 +38,7 @@ g.dashboard.new('security')
 + g.dashboard.graphTooltip.withSharedCrosshair()
 + { time: { from: 'now-6h', to: 'now' } }
 + g.dashboard.withVariables([
+  network.variable,
   { name: 'DS_PROMETHEUS', hide: 2, type: 'datasource', query: 'prometheus', current: { text: 'Prometheus', value: 'Prometheus' } },
   { name: 'DS_LOKI', hide: 2, type: 'datasource', query: 'loki', current: { text: 'Loki', value: 'Loki' } },
   {
@@ -74,5 +76,6 @@ g.dashboard.new('security')
     events('nginx', '^sccl_probe=wordpress$', 'wordpress', 'C'),
   ], 'short', 'selected paths, counted per request. legitimate requests may match. ' + gaps),
   panel(8, 'collector - time since last success', [metric(age, 'age')], 's',
-        'at 60 seconds the port and peer panels stop showing stale data. check sccl-security-metrics.service.'),
+         'at 60 seconds the port and peer panels stop showing stale data. check sccl-security-metrics.service.'),
+  network.requests(9) + { gridPos+: { w: 24, y: 32 } },
 ])

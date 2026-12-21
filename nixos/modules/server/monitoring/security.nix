@@ -2,7 +2,21 @@
 let
   cfg = config.sccl.monitoring;
   fw = config.networking.firewall;
-  interfaces = [ config.networking.nat.externalInterface "wg0" ];
+  uplink = config.networking.nat.externalInterface;
+  interfaces = [ uplink "wg0" ];
+  # Count the physical leg once, including forwarded container and VPN traffic.
+  traffic = direction: hook: iface: peer: ''
+    chain ${direction} {
+      type filter hook ${hook} priority -120; policy accept;
+      ${iface}name != "${uplink}" return
+      ip ${peer} != { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3 } goto ${direction}_external
+      ip6 ${peer} 2000::/3 goto ${direction}_external
+      counter comment "bytes ${uplink} ${direction} local"
+    }
+    chain ${direction}_external {
+      counter comment "bytes ${uplink} ${direction} external"
+    }
+  '';
   names = {
     "22" = "ssh"; "25" = "smtp"; "53" = "dns"; "80" = "http"; "443" = "https";
     "465" = "smtps"; "587" = "submission"; "993" = "imaps"; "7881" = "livekit";
@@ -20,6 +34,8 @@ let
   rules = pkgs.writeText "sccl-monitor.nft" ''
     destroy table inet sccl_monitor
     table inet sccl_monitor {
+      ${traffic "receive" "prerouting" "iif" "saddr"}
+      ${traffic "transmit" "postrouting" "oif" "daddr"}
       ${lib.concatMapStringsSep "\n" (c: ''
         chain ${chainName c} {
           ${lib.concatMapStringsSep "\n" (port:
@@ -56,8 +72,32 @@ in {
       message = "Security monitoring requires monitoring, nginx, WireGuard and a NAT uplink";
     }];
 
-    # nginx drops the default log. ffs
+    services.nginx.additionalModules = [ pkgs.nginxModules.vts ];
+    services.prometheus.scrapeConfigs = [{
+      job_name = "nginx-vhosts";
+      static_configs = [{ targets = [ "127.0.0.1:9145" ]; }];
+      metric_relabel_configs = [
+        { source_labels = [ "__name__" ]; regex = "nginx_vts_server_(requests|bytes)_total"; action = "keep"; }
+        { source_labels = [ "host" ]; regex = "\\*"; action = "drop"; }
+      ];
+    }];
+
+    # Use configured server names, never arbitrary client Host headers.
     services.nginx.commonHttpConfig = ''
+      vhost_traffic_status_zone;
+      vhost_traffic_status_filter_by_host off;
+      server {
+        listen 127.0.0.1:9145;
+        server_name localhost;
+        access_log off;
+        vhost_traffic_status_bypass_stats on;
+        location = /metrics {
+          vhost_traffic_status_display;
+          vhost_traffic_status_display_format prometheus;
+        }
+        location / { return 404; }
+      }
+
       map $request_uri $sccl_probe {
         default 0;
         ~*^[^?]*/[.]env([./?]|$) env;

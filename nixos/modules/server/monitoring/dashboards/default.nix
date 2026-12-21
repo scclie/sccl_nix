@@ -31,8 +31,19 @@ in runCommand "infrastructure-dashboards" {
   jq -e '.uid == "sccl-host" and (.panels | length > 20)' "$out/host.json" > /dev/null
   jq -e '.uid == "sccl-logs" and (.panels | length == 2)' "$out/logs.json" > /dev/null
   ${lib.optionalString security ''
+    ln -s ${./network.jsonnet} vendor/network.jsonnet
+    jsonnet -J vendor -e '(import "network.jsonnet").dashboard' > "$out/network.json"
+    jq -e '.uid == "network" and (.panels | length == 11)
+      and all(.panels[] | (.title, (.description // "")); . == ascii_downcase)
+      and any(.templating.list[]; .name == "site")
+      and .panels[0].type == "stat" and .panels[0].gridPos.y == 0
+      and all(.panels[0].targets[]; (.expr | contains("$__range") and contains("nginx_vts_server_bytes_total")))
+      and all(.panels[].targets[] | select(.expr | contains("nginx_vts_")); .expr | contains("host=~`''${site:regex}`"))
+      and all(.panels[9:][]; .type == "table" and .gridPos.w == 24 and .gridPos.h >= 16
+        and .targets[0].format == "table" and (.targets[0].expr | contains("topk") | not))
+      and all(.panels[].targets[]; (.expr | length > 0))' "$out/network.json" > /dev/null
     jsonnet -J vendor ${./security.jsonnet} > "$out/security.json"
-    jq -e '.uid == "security" and .title == "security" and (.panels | length >= 8)
+    jq -e '.uid == "security" and .title == "security" and (.panels | length >= 9)
       and all(.panels[]; .title == (.title | ascii_downcase))' "$out/security.json" > /dev/null
   ''}
   ${lib.optionalString hardware ''
