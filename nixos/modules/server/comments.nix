@@ -52,6 +52,8 @@ in
     sccl.oci.apps.comments = {
       uid = 20902;
       port = 3000;
+      healthPath = "/health";
+      autoRollback = true;
       networkId = 11;
       database = "comments";
     };

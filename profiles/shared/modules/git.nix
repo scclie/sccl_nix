@@ -11,6 +11,11 @@
         signingKey = "CF8645060B459DAFE7897056E75EFAEC7946D96A";
       };
 
+      # i think the funniest part about signing my commits is that if i
+      # accidentally commit some dumb shit i can amend it, force push it,
+      # remove literally all mentions of it from my repo and if somebody
+      # still has a copy of the original commit they can verify that i signed
+      # "fix: fixed the fix fr this time" with the very same fucking key
       commit.gpgsign = true;
 
       init.defaultBranch = "main";

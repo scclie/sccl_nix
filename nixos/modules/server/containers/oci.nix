@@ -9,6 +9,12 @@ let
       repository = mkOption { type = types.strMatching "[a-z0-9][a-z0-9._-]*"; default = name; };
       uid = mkOption { type = types.ints.positive; };
       port = mkOption { type = types.port; };
+      healthPath = mkOption { type = types.strMatching "/[a-zA-Z0-9/_-]+"; };
+      autoRollback = mkOption {
+        type = types.bool;
+        default = false;
+        description = "restore the last accepted image on failure; requires backwards-compatible storage";
+      };
       upstream = mkOption {
         type = types.str;
         readOnly = true;
@@ -54,6 +60,9 @@ in {
     } {
       assertion = apps == {} || config.sccl.forgejo.enable;
       message = "sccl.oci.apps needs the Forgejo registry and deployment services.";
+    } {
+      assertion = lib.all (app: !app.autoRollback || app.migrationUnit == null) (builtins.attrValues apps);
+      message = "sccl.oci.apps: automatic rollback with a migration unit is unsafe";
     }];
 
     virtualisation.oci-containers.containers = lib.mapAttrs (name: app:
@@ -96,6 +105,7 @@ in {
 
     systemd.services = lib.mapAttrs' (name: app:
       lib.nameValuePair "docker-${name}" {
+        unitConfig.ConditionPathExists = "!/var/lib/sccl-deploy-${name}/blocked";
         requires = lib.optional (app.migrationUnit != null) app.migrationUnit;
         after = lib.optional (app.migrationUnit != null) app.migrationUnit;
         serviceConfig = { Restart = lib.mkForce "always"; RestartSec = "5s"; };

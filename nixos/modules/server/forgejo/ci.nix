@@ -123,10 +123,17 @@ in {
         wantedBy = [ "multi-user.target" ];
         requires = [ "docker.service" "container@registry-ct.service" ];
         after = [ "docker.service" "container@registry-ct.service" ];
-        path = [ pkgs.coreutils pkgs.docker pkgs.systemd ];
+        path = [ pkgs.coreutils pkgs.docker pkgs.systemd pkgs.curl ];
         environment = {
           DOCKER_HOST = "unix:///run/docker.sock";
           DOCKER_CONFIG = "/var/empty";
+          APP = name;
+          IMAGE = "10.69.0.17:5000/scclie/${app.repository}";
+          REQUEST = "${publish}/requests/${name}.digest";
+          HEALTH_URL = app.upstream + app.healthPath;
+          HEALTH_TIMEOUT = "60";
+          AUTO_ROLLBACK = if app.autoRollback then "yes" else "no";
+          MIGRATION = if app.migrationUnit == null then "" else app.migrationUnit;
         };
         startLimitIntervalSec = 0;
         serviceConfig = {
@@ -135,6 +142,13 @@ in {
           StateDirectoryMode = "0700";
           Restart = "on-failure";
           RestartSec = "30s";
+          # if the rollback worked why the fuck is the deploy red?
+          # bc i asked it to deploy version b and i'm still running version a.
+          #
+          # also the request on disk still says b. i'd very much appreciate it
+          # if systemd didn't take another stab at it every 30 seconds for the
+          # remainder of the night while i sleep thinking i fixed the issue
+          # by implementing automatic rollbacks.
           RestartPreventExitStatus = [ 2 ];
           NoNewPrivileges = true;
           PrivateTmp = true;
@@ -143,23 +157,7 @@ in {
           ProtectHome = true;
           TimeoutStartSec = "15min";
         };
-        script = ''
-          set -euo pipefail
-          request=${publish}/requests/${name}.digest
-          [[ ! -L "$request" ]] || exit 2
-          [[ -e "$request" ]] || exit 0
-          [[ -f "$request" ]] || exit 2
-          digest="$(dd if="$request" iflag=nofollow,nonblock,count_bytes count=73 status=none)" || exit 2
-          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 2
-          last="$(cat "$STATE_DIRECTORY/digest" 2>/dev/null || true)"
-          [[ "$digest" != "$last" ]] || exit 0
-          image=10.69.0.17:5000/scclie/${app.repository}
-          docker pull "$image@$digest"
-          docker tag "$image@$digest" "$image:main"
-          ${lib.optionalString (app.migrationUnit != null) "systemctl restart ${app.migrationUnit}"}
-          systemctl restart docker-${name}.service
-          printf '%s\n' "$digest" > "$STATE_DIRECTORY/digest"
-        '';
+        script = builtins.readFile ./deploy.sh;
       }
     ) backends;
     systemd.paths = lib.mapAttrs' (name: _:

@@ -324,7 +324,14 @@ in
     '';
   };
 
-  # Make the custom symbols discoverable by libxkbregistry (including Waybar).
+  # so at this point i can already type in russian.
+  # i can even type "я сейчас печатаю на русском" if i wanna let somebody know
+  # that i'm currently typing in russian.
+  #
+  # how do i let waybar know tho
+  #
+  # apparently i gotta write some fucking xml.
+  # libxkbregistry looks up the layout names here, hence the en/ru shortDescriptions.
   xdg.configFile."xkb/rules/evdev.xml".text = ''
     <?xml version="1.0" encoding="UTF-8"?>
     <!DOCTYPE xkbConfigRegistry SYSTEM "xkb.dtd">

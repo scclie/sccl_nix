@@ -61,6 +61,14 @@ ${processRules}
       - MATCH,proxy
   '';
 
+  # btw if the internet shits itself mb don't restart mihomo just yet.
+  # there's a cached list of proxies in providers/proxy.yaml so in theory
+  # even if i can't fetch the subscription i can just use the old ones, right?
+  #
+  # scroll down a bit and look at what i open the cache file with
+  # after catching the exception.
+  #
+  # 'w'
   mergeConfig = pkgs.writeScriptBin "mihomo-merge-config" ''
     #!${pkgs.python3.withPackages (ps: [ ps.pyyaml ])}/bin/python3
     import os
@@ -225,6 +233,11 @@ in
       };
     };
 
+    # > vpn-on
+    # VPN on
+    # [sudo] password for paper:
+    #
+    # well is it on or do u still need my fucking password
     environment.systemPackages = [
       (pkgs.writeShellScriptBin "vpn-on" ''
         echo "VPN on"

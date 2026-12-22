@@ -281,6 +281,14 @@ let
         '';
       };
 
+      # in case ur wondering where the fuck i put ю and ъ
+      # they're on f13 and f14 respectively.
+      #
+      # "объявляю"
+      # об<f14>явля<f13>
+      #
+      # ngl i was gonna say how often do u even use ъ anyway
+      # and then i tried to type "ебать какая у меня объебанная раскладка"
       rulemak_vial = {
         description = "Rulemak for Vial Colemak-DH";
         languages = [ "rus" ];

@@ -52,6 +52,8 @@ in {
       repository = "gif";
       uid = 20901;
       port = 8083;
+      healthPath = "/api/health";
+      # migrations run on startup
       networkId = 10;
       database = "gif";
     };

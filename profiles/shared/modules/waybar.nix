@@ -79,6 +79,13 @@
 
         temperature = {
           interval = 2;
+          # whose fucking temperature is this btw
+          #
+          # `cat /sys/class/hwmon/hwmon2/{name,temp1_label}` says amdgpu, edge
+          # on sacculos. cool. what does it say on the laptop?
+          # for that matter what's it gonna say on sacculos next boot?
+          #
+          # mb just leave it at "tea" for now
           hwmon-path = "/sys/class/hwmon/hwmon2/temp1_input";
           critical-threshold = 80;
           format = "tea: {temperatureC}°";

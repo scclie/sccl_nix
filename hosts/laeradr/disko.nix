@@ -50,7 +50,17 @@
           };
           data = {
             type = "zfs_fs";
-            # parent dataset - not mounted, only children are mounted
+            # this isn't mounted anywhere. neither is `tank` itself.
+            #
+            # so where does a file go if i mkdir /tank/gifs and put a gif in it?
+            # well obviously it goes on tank.
+            # which dataset tho
+            # ...
+            # tank/root
+            #
+            # anyway, before doing any of that cool ephemeral root bullshit
+            # please run `findmnt -T /tank/gifs` and then `findmnt -T /tank/db`
+            # and take a wild fucking guess which one of the two survives.
           };
           "data/sites" = {
             type = "zfs_fs";

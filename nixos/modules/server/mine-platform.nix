@@ -187,6 +187,7 @@ in {
     };
 
     systemd.services.mine-platform-migrate = {
+      unitConfig.ConditionPathExists = "!/var/lib/sccl-deploy-mine-platform/blocked";
       description = "Apply mine platform database migrations";
       requires = [ "mine-platform-db.service" "docker.service" "sccl-network-mine-platform.service" ];
       after = [ "mine-platform-db.service" "docker.service" "sccl-network-mine-platform.service" ];
@@ -213,6 +214,7 @@ in {
     sccl.oci.apps.mine-platform = {
       uid = 20903;
       port = 8088;
+      healthPath = "/api/v1/healthz";
       networkId = 13;
       bridge = "br-mine";
       hostPorts = [ 5432 25565 ];

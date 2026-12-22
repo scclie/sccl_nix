@@ -6,7 +6,7 @@ let
   conflicting = host.extendModules {
     modules = [{
       sccl.oci.apps.conflict = {
-        inherit (sample) uid networkId port bridge repository;
+        inherit (sample) uid networkId port bridge repository healthPath;
       };
       containers.conflict.scclAddress = c.containers.git-ct.scclAddress;
     }];

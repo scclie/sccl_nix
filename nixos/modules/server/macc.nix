@@ -65,6 +65,8 @@ in
     sccl.oci.apps.macc = {
       uid = 20900;
       port = 8787;
+      healthPath = "/healthz";
+      autoRollback = true;
       networkId = 12;
     };
     virtualisation.oci-containers.containers.macc = {

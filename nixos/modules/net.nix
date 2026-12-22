@@ -17,6 +17,14 @@ lib.mkIf config.sccl.net.enable {
       dns = "none";           # mihomo serves DNS on 127.0.0.1:53
     };
 
+    # so let's say some website doesn't load and i wanna check if it's
+    # got anything to do with the vpn. how do i do that?
+    #
+    # `vpn-off`
+    #
+    # ok now none of the fucking websites load
+    #
+    # ...oh right. who was listening on 127.0.0.1:53 again?
     nameservers = [ "127.0.0.1" ];
 
     firewall = {

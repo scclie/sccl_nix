@@ -47,14 +47,23 @@ features, overrides: [`hosts/laeradr/configuration.nix`](../../hosts/laeradr/con
 
 ### oci / docker
 
-| app | ip | localhost | db |
-|---|---|---|---|
-| `gifs` | `172.30.10.2` | 8083 | `gif` |
-| `comments` | `172.30.11.2` | 3000 | `comments` |
-| `macc` | `172.30.12.2` | 8787 | – |
-| `mine-platform` | `172.30.13.2` | 8088 | `mine_platform` |
+| app | ip | localhost | db | image rollback |
+|---|---|---|---|---|
+| `gifs` | `172.30.10.2` | `8083/api/health` | `gif` | manual · migrates on startup |
+| `comments` | `172.30.11.2` | `3000/health` | `comments` | auto |
+| `macc` | `172.30.12.2` | `8787/healthz` | – | auto |
+| `mine-platform` | `172.30.13.2` | `8088/api/v1/healthz` | `mine_platform` | manual · `mine-platform-migrate` |
 
 [`sccl.oci.apps`](../../nixos/modules/server/containers/oci.nix) · `172.30.<networkId>.0/24` · `.1` gateway / `.2` app / `.3` migrations
+
+forgejo submits a digest. [`sccl-deploy-<app>`](../../nixos/modules/server/forgejo/deploy.sh) keeps the last accepted image as `:previous` and checks the running image id + local http 200 (60s). only `gifs` probes postgres. no schema rollback.
+
+| recovery | as root |
+|---|---|
+| inspect | `journalctl -u sccl-deploy-<app>` · state in `/var/lib/sccl-deploy-<app>/` |
+| choose | check schema compatibility, then publish a fixed digest or the accepted `digest` to `/tank/ci/publish/requests/<app>.digest` via atomic rename |
+| unblock | remove `blocked` in the state dir; remove `failed` only to retry that same failed digest |
+| retry | `systemctl restart sccl-deploy-<app>.service` · check the journal even if forgejo is green |
 
 ## ## access
 
