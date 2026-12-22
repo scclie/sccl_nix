@@ -32,6 +32,7 @@ in
 
     # container env
     sops.templates."macc-env" = {
+      restartUnits = [ "docker-macc.service" ];
       content = ''
         PORT=${toString app.port}
         BIND_ADDRESS=0.0.0.0
@@ -67,7 +68,7 @@ in
       networkId = 12;
     };
     virtualisation.oci-containers.containers.macc = {
-      environmentFiles = [ "/etc/nixos/secrets/macc-env" ];
+      environmentFiles = [ config.sops.templates."macc-env".path ];
       extraOptions = [
         "--label=com.docker.compose.project=macc"
         "--volume"

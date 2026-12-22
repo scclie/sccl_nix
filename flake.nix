@@ -107,6 +107,10 @@ in {
     inherit pkgs;
     prompp = self.packages.${system}.prompp;
   } // {
+    oci-rotation = import ./nixos/modules/server/containers/rotation-test.nix {
+      inherit pkgs;
+      host = hostsAttrSet.laeradr;
+    };
     service-hardening = import ./nixos/modules/server/hardening-test.nix {
       inherit pkgs;
       host = hostsAttrSet.laeradr;

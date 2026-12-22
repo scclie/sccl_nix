@@ -1,4 +1,4 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, ... }:
 
 let
   cfg = config.sccl.comments;
@@ -13,6 +13,7 @@ in
     # secrets
     sops.secrets."comments/db-password" = {
       sopsFile = ../../../secrets/db.yaml;
+      restartUnits = [ "comments-db.service" ];
     };
 
     sops.secrets."comments/matrix-bot-token" = {
@@ -28,6 +29,7 @@ in
     };
 
     sops.templates."comments-env" = {
+      restartUnits = [ "docker-comments.service" ];
       content = ''
         DATABASE_URL=postgresql://comments:${config.sops.placeholder."comments/db-password"}@10.69.0.1:5432/comments
         MATRIX_HOMESERVER=https://pierdol.ing
@@ -59,7 +61,7 @@ in
         BIND_ADDRESS = "0.0.0.0";
         TRUSTED_PROXY_IP = "${app.prefix}.1";
       };
-      environmentFiles = [ "/etc/nixos/secrets/comments-env" ];
+      environmentFiles = [ config.sops.templates."comments-env".path ];
       extraOptions = [
         "--label=com.docker.compose.project=comments"
       ];
@@ -71,29 +73,10 @@ in
     };
 
     # db init
-    systemd.services.comments-db = {
-      description = "Create comments PostgreSQL database";
-      after = [ "postgresql.service" ];
-      wantedBy = [ "multi-user.target" ];
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        LoadCredential = [
-          "db-password:/run/secrets/comments/db-password"
-        ];
-      };
-      script = let
-        psql = config.services.postgresql.package;
-        asPostgres = "${pkgs.sudo}/bin/sudo -u postgres ${psql}/bin/psql";
-      in ''
-        DB_PASS="$(cat $CREDENTIALS_DIRECTORY/db-password)"
-        ${asPostgres} -tc "SELECT 1 FROM pg_roles WHERE rolname = 'comments'" | ${pkgs.gnugrep}/bin/grep -q 1 || \
-          ${asPostgres} -c "CREATE USER comments;"
-        ${asPostgres} -c "ALTER USER comments WITH PASSWORD '$DB_PASS';"
-        ${asPostgres} -tc "SELECT 1 FROM pg_database WHERE datname = 'comments'" | ${pkgs.gnugrep}/bin/grep -q 1 || \
-          ${asPostgres} -c "CREATE DATABASE comments OWNER comments;"
-        ${asPostgres} -c "GRANT ALL PRIVILEGES ON DATABASE comments TO comments;"
-      '';
+    systemd.services.comments-db = import ./containers/postgres.nix {
+      inherit config;
+      inherit (app) database;
+      passwordFile = config.sops.secrets."comments/db-password".path;
     };
 
     # nginx

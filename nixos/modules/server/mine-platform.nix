@@ -73,6 +73,7 @@ in {
     ];
 
     sops.secrets."mine-platform/db-password" = {
+      restartUnits = [ "mine-platform-db.service" ];
       sopsFile = ../../../secrets/db.yaml;
       mode = "0400";
       owner = "root";
@@ -99,6 +100,7 @@ in {
     };
 
     sops.templates."mine-platform-env" = {
+      restartUnits = [ "docker-mine-platform.service" ];
       path = environmentFile;
       mode = "0400";
       owner = "root";
