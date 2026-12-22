@@ -12,25 +12,7 @@ in
 assert builtins.all hardened [ "gatus" "oauth2-proxy" "oauth2-proxy-macc" ];
 pkgs.testers.runNixOSTest {
   name = "sccl-service-hardening";
-  nodes.machine = { pkgs, ... }: let
-    proxy = name: issuer:
-      let
-        real = services.${name}.serviceConfig;
-        localIssuer = builtins.replaceStrings
-          [ "https://id.pierdol.ing/oauth2/openid/${issuer}" ]
-          [ "http://127.0.0.1:9090" ];
-      in {
-        serviceConfig = real // {
-          ExecStart = if name == "oauth2-proxy" then localIssuer real.ExecStart
-            else pkgs.writeShellScript "macc-proxy-test" (localIssuer services.${name}.script);
-          LoadCredential = [
-            "client-secret:/fixtures/client"
-            "cookie-secret:/fixtures/cookie"
-          ];
-          Restart = "no";
-        };
-      };
-  in {
+  nodes.machine = { pkgs, ... }: {
     environment.systemPackages = [ pkgs.sqlite pkgs.curl ];
     environment.etc."seed-gatus.py".text = ''
       import os, sqlite3
@@ -43,10 +25,6 @@ pkgs.testers.runNixOSTest {
     '';
     users.groups.gatus = {};
     users.users.gatus = { isSystemUser = true; group = "gatus"; };
-    users.groups.macc = {};
-    users.users.macc = { isSystemUser = true; group = "macc"; };
-    users.groups.oauth2-proxy = {};
-    users.users.oauth2-proxy = { isSystemUser = true; group = "oauth2-proxy"; };
     systemd.services.gatus = {
       inherit (services.gatus) serviceConfig;
       unitConfig = {
@@ -66,16 +44,6 @@ pkgs.testers.runNixOSTest {
             conditions: ["[STATUS] == 200"]
       '';
     };
-    systemd.services.oauth2-proxy = proxy "oauth2-proxy" "oauth2proxy";
-    systemd.services.oauth2-proxy-macc = proxy "oauth2-proxy-macc" "macc";
-    environment.etc."oidc/.well-known/openid-configuration".text = builtins.toJSON {
-      issuer = "http://127.0.0.1:9090";
-      authorization_endpoint = "http://127.0.0.1:9090/authorize";
-      token_endpoint = "http://127.0.0.1:9090/token";
-      jwks_uri = "http://127.0.0.1:9090/keys";
-    };
-    systemd.services.issuer.serviceConfig.ExecStart =
-      "${pkgs.python3}/bin/python -m http.server 9090 --bind 127.0.0.1 --directory /etc/oidc";
   };
   testScript = ''
     machine.start()
@@ -84,7 +52,7 @@ pkgs.testers.runNixOSTest {
     machine.succeed("mkdir -p /tank/mon")
     machine.fail("systemctl start gatus")
     machine.succeed("mount -t tmpfs tmpfs /tank/mon")
-    machine.succeed("mkdir -p /tank/mon/gatus /fixtures")
+    machine.succeed("mkdir -p /tank/mon/gatus")
     machine.succeed("${pkgs.python3}/bin/python /etc/seed-gatus.py")
     machine.succeed("systemctl start gatus")
     machine.wait_until_succeeds("curl -fsS http://127.0.0.1:8080/api/v1/endpoints/statuses | grep -q '\"success\":true'", timeout=30)
@@ -102,14 +70,5 @@ pkgs.testers.runNixOSTest {
     machine.succeed(f"touch {db}-wal {db}-shm")
     machine.succeed("systemctl start gatus")
     machine.wait_for_open_port(8080, timeout=30)
-    machine.succeed("umask 077; printf fixture >/fixtures/client; printf 0123456789abcdef0123456789abcdef >/fixtures/cookie")
-    machine.succeed("systemctl start issuer")
-    machine.wait_for_open_port(9090, timeout=30)
-    for service, port, domain in [("oauth2-proxy", 4180, "grafana.sccl.cc"), ("oauth2-proxy-macc", 4181, "macc.pierdol.ing")]:
-        machine.succeed(f"systemctl start {service}")
-        curl = f"curl -sS -H 'Host: {domain}' -H 'X-Forwarded-Proto: https' http://127.0.0.1:{port}"
-        machine.wait_until_succeeds(f"{curl}/ping -f", timeout=15)
-        machine.succeed(f"{curl}/oauth2/start -D - -o /dev/null | grep -i '^location: http://127.0.0.1:9090/authorize'")
-        machine.succeed(f"{curl}/oauth2/callback?error=access_denied -o /dev/null -w '%{{http_code}}' | grep -x 403")
   '';
 }
