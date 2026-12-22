@@ -28,6 +28,7 @@ in
 assert builtins.all (name: checkApp name apps.${name}) (builtins.attrNames apps);
 assert !c.containers.mail.ephemeral && !c.containers.vaultwarden-ct.ephemeral;
 assert rejected "sccl.oci.apps: duplicate repository";
+assert rejected "sccl.oci.apps: duplicate uid";
 assert rejected "sccl.oci.apps: duplicate port";
 assert rejected "sccl.oci.apps: duplicate networkId";
 assert rejected "sccl.oci.apps: duplicate bridge";

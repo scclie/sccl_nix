@@ -58,6 +58,8 @@ features, overrides: [`hosts/laeradr/configuration.nix`](../../hosts/laeradr/con
 
 forgejo submits a digest. [`sccl-deploy-<app>`](../../nixos/modules/server/forgejo/deploy.sh) keeps the last accepted image as `:previous` and checks the running image id + local http 200 (60s). only `gifs` probes postgres. no schema rollback.
 
+deploy uses local images by digest first. if `:main` is missing or points elsewhere, resubmit the accepted digest to restore it. each missing image gets 5 min to pull.
+
 | recovery | as root |
 |---|---|
 | inspect | `journalctl -u sccl-deploy-<app>` · state in `/var/lib/sccl-deploy-<app>/` |

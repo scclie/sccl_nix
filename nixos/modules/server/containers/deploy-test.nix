@@ -51,6 +51,8 @@ pkgs.testers.runNixOSTest {
     request("good")
     machine.succeed("systemctl start deploy")
     machine.succeed(f"cmp /run/request {state}", f"cp {state} /run/accepted")
+    machine.succeed("systemctl stop docker-comments", "docker rmi ${image}:main")
+    machine.succeed("systemctl start deploy", "curl -fsS http://127.0.0.1:3000/health | grep -x ok")
     machine.succeed("mv /image/health /image/broken")
     request("bad")
     machine.fail("systemctl start deploy")
@@ -79,6 +81,7 @@ pkgs.testers.runNixOSTest {
     machine.succeed("cp /run/accepted /run/request")
     machine.fail("systemctl start deploy")
     machine.succeed("sed -i s/false/true/ /run/systemd/system/fail-migration.service", "systemctl daemon-reload")
+    machine.succeed("systemctl stop docker-registry")
     machine.succeed("rm /var/lib/sccl-deploy-comments/blocked", "systemctl start deploy")
     machine.succeed("test ! -e /var/lib/sccl-deploy-comments/failed", "curl -fsS http://127.0.0.1:3000/health | grep -x ok")
   '';

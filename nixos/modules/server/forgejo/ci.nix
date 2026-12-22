@@ -121,7 +121,8 @@ in {
       lib.nameValuePair "sccl-deploy-${name}" {
         description = "Deploy ${name} from a CI-approved image digest";
         wantedBy = [ "multi-user.target" ];
-        requires = [ "docker.service" "container@registry-ct.service" ];
+        requires = [ "docker.service" ];
+        wants = [ "container@registry-ct.service" ];
         after = [ "docker.service" "container@registry-ct.service" ];
         path = [ pkgs.coreutils pkgs.docker pkgs.systemd pkgs.curl ];
         environment = {
@@ -155,7 +156,8 @@ in {
           PrivateDevices = true;
           ProtectSystem = "strict";
           ProtectHome = true;
-          TimeoutStartSec = "15min";
+          # two pulls (5 min each), migration (15 min), restart + health check
+          TimeoutStartSec = if app.migrationUnit == null then "15min" else "30min";
         };
         script = builtins.readFile ./deploy.sh;
       }

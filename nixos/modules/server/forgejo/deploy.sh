@@ -10,7 +10,21 @@ cd "$STATE_DIRECTORY"
 last=$(cat digest 2>/dev/null || true)
 failed=$(cat failed 2>/dev/null || true)
 [[ "$digest" != "$failed" ]] || { echo "blocked failed digest $digest" >&2; exit 2; }
-[[ "$digest" != "$last" || -n "$failed" ]] || exit 0
+
+image_id() {
+  docker image inspect -f '{{.Id}}' "$1" 2>/dev/null
+}
+
+# a saved digest doesn't mean :main survived a docker restore
+if [[ "$digest" == "$last" && -z "$failed" ]] &&
+   accepted=$(image_id "$IMAGE@$digest") && main=$(image_id "$IMAGE:main") &&
+   [[ "$accepted" == "$main" ]]; then
+  exit 0
+fi
+
+ensure_image() {
+  image_id "$1" >/dev/null || timeout -k 10s 5m docker pull "$1"
+}
 
 save() {
   printf '%s\n' "$digest" >"$1.tmp"
@@ -33,14 +47,14 @@ start_and_check() {
   return 1
 }
 
-docker pull "$IMAGE@$digest"
-candidate=$(docker image inspect -f '{{.Id}}' "$IMAGE@$digest")
+ensure_image "$IMAGE@$digest"
+candidate=$(image_id "$IMAGE@$digest")
 previous=
-if [[ -n "$last" ]]; then
+if [[ -n "$last" && "$last" != "$digest" ]]; then
   # pin the accepted image before :main moves, even on a manual recovery
-  docker image inspect "$IMAGE@$last" >/dev/null 2>&1 || docker pull "$IMAGE@$last"
+  ensure_image "$IMAGE@$last"
   docker tag "$IMAGE@$last" "$IMAGE:previous"
-  previous=$(docker image inspect -f '{{.Id}}' "$IMAGE:previous")
+  previous=$(image_id "$IMAGE:previous")
 fi
 
 docker tag "$IMAGE@$digest" "$IMAGE:main"

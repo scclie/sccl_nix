@@ -54,7 +54,7 @@ in {
   };
 
   config = lib.mkIf config.sccl.server.enable {
-    assertions = map uniqueField [ "networkId" "bridge" "port" "repository" ] ++ [{
+    assertions = map uniqueField [ "uid" "networkId" "bridge" "port" "repository" ] ++ [{
       assertion = lib.all (name: builtins.match "[a-z0-9][a-z0-9-]*" name != null) (builtins.attrNames apps);
       message = "sccl.oci.apps: use lowercase letters, digits and hyphens for service names.";
     } {
