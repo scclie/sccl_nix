@@ -6,12 +6,7 @@ let
   siteDirs = map (site: "/tank/sites/${site}") sites;
   dashboards = "/tank/mon/grafana/dashboards/gif";
   siteMounts = lib.concatMapStringsSep " " (dir: "-v ${dir}:${dir}") siteDirs;
-  backends = lib.filterAttrs (_: app: app.enable) {
-    gifs = { enable = config.sccl.gifs.enable; repository = "gif"; };
-    comments = { enable = config.sccl.comments.enable; repository = "comments"; };
-    macc = { enable = config.sccl.macc.enable; repository = "macc"; };
-    mine-platform = { enable = config.sccl.minePlatform.enable; repository = "mine-platform"; };
-  };
+  backends = config.sccl.oci.apps;
 in {
   config = lib.mkIf config.sccl.forgejo.enable {
     users.groups.forgejo-ci = {};
@@ -161,7 +156,7 @@ in {
           image=10.69.0.17:5000/scclie/${app.repository}
           docker pull "$image@$digest"
           docker tag "$image@$digest" "$image:main"
-          ${lib.optionalString (name == "mine-platform") "systemctl restart mine-platform-migrate.service"}
+          ${lib.optionalString (app.migrationUnit != null) "systemctl restart ${app.migrationUnit}"}
           systemctl restart docker-${name}.service
           printf '%s\n' "$digest" > "$STATE_DIRECTORY/digest"
         '';

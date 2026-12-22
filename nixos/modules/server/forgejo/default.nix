@@ -99,12 +99,7 @@ in {
 
     # git container
     containers.git-ct = {
-      autoStart = true;
-      ephemeral = true;
-      privateNetwork = true;
-      hostAddress = "10.69.0.1";
-      localAddress = "10.69.0.10";
-      hostBridge = "br-svc";
+      scclAddress = "10.69.0.10";
 
       bindMounts = {
         "/var/lib/forgejo" = {
@@ -178,12 +173,7 @@ ui = {
 
     # OCI registry container
     containers.registry-ct = {
-      autoStart = true;
-      ephemeral = true;
-      privateNetwork = true;
-      hostAddress = "10.69.0.1";
-      localAddress = "10.69.0.17";
-      hostBridge = "br-svc";
+      scclAddress = "10.69.0.17";
 
       bindMounts = {
         "/var/lib/registry" = {

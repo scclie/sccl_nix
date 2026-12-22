@@ -2,6 +2,7 @@
 
 let
   cfg = config.sccl.comments;
+  app = config.sccl.oci.apps.comments;
 in
 {
   options.sccl.comments = {
@@ -46,18 +47,19 @@ in
     users.groups.comments = {};
 
     # container
+    sccl.oci.apps.comments = {
+      uid = 20902;
+      port = 3000;
+      networkId = 11;
+      database = "comments";
+    };
     virtualisation.oci-containers.containers.comments = {
-      image = "10.69.0.17:5000/scclie/comments:main";
-      autoStart = true;
-      pull = "never";
       environment = {
-        PORT = "3000";
+        PORT = toString app.port;
         BIND_ADDRESS = "0.0.0.0";
-        TRUSTED_PROXY_IP = "172.30.11.1";
+        TRUSTED_PROXY_IP = "${app.prefix}.1";
       };
       environmentFiles = [ "/etc/nixos/secrets/comments-env" ];
-      user = "20902:20902";
-      ports = [ "127.0.0.1:3000:3000" ];
       extraOptions = [
         "--label=com.docker.compose.project=comments"
       ];
@@ -66,10 +68,6 @@ in
     systemd.services."docker-comments" = {
       after = lib.mkAfter [ "sops-install-secrets.service" "comments-db.service" ];
       requires = [ "comments-db.service" ];
-      serviceConfig = {
-        Restart = lib.mkForce "always";
-        RestartSec = "5s";
-      };
     };
 
     # db init
@@ -106,7 +104,7 @@ in
       sslCertificateKey = "/var/lib/acme/wildcard.pierdol.ing/key.pem";
 
       locations."/" = {
-        proxyPass = "http://127.0.0.1:3000";
+        proxyPass = app.upstream;
         proxyWebsockets = true;
       };
     };

@@ -106,6 +106,11 @@ in {
   checks.${system} = import ./nixos/modules/server/monitoring/checks.nix {
     inherit pkgs;
     prompp = self.packages.${system}.prompp;
+  } // {
+    containers = import ./nixos/modules/server/containers/checks.nix {
+      inherit pkgs;
+      host = hostsAttrSet.laeradr;
+    };
   };
 
   devShells.${system} = shellAttrSet;

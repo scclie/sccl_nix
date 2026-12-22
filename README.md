@@ -33,13 +33,14 @@ flakes + home-manager + disko + sops-nix.
 
 ## ## inspiration
 
-- https://gitlab.com/Zaney/zaneyos - sccl.* options
-- https://lgug2z.com/articles/handling-secrets-in-nixos-an-overview/ - sops-nix secrets overview that shaped the secrets/ scoping.
-
-## ## thinking about
-
-- https://linux-audit.com/systemd/how-to-harden-a-systemd-service-unit/
-- https://grahamc.com/blog/nix-and-layered-docker-images/
+- `sccl.*` options - [zaneyos](https://gitlab.com/Zaney/zaneyos)
+- sops-nix / secret scoping - [lgug2z](https://lgug2z.com/articles/handling-secrets-in-nixos-an-overview/)
+- ystemd hardening - [notashelf](https://notashelf.dev/posts/insecurities-remedies-i) / [mboelen](https://linux-audit.com/systemd/how-to-harden-a-systemd-service-unit/) / [ryan seipp](https://ryanseipp.com/posts/hardening-nixos)
+- native services vs oci - [rui](https://www.ruijiang.me/blog/nixos-oci-containers-pro-tips) / [mrigank](https://mrigank11.github.io/posts/moving-my-homelab-to-nixos)
+- docker layers / nixery - [grahamc](https://grahamc.com/blog/nix-and-layered-docker-images/) / [tazjin](https://tazj.in/blog/nixery-layers)
+- nix2container / skipping the tarball bullshit - [lewo](https://lewo.abesis.fr/posts/nix-build-container-image/)
+- socket activation - [vincent bernat](https://vincent.bernat.ch/en/blog/2018-systemd-golang-socket-activation)
+- nixos tests - [nix.dev](https://nix.dev/tutorials/nixos/build-and-deploy/integration-testing-using-virtual-machines) / [nixcademy](https://nixcademy.com/posts/faster-cheaper-nixos-integration-tests-with-containers)
 
 ## ## license
 

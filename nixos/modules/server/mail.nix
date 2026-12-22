@@ -71,13 +71,9 @@ in {
     ];
 
     containers.mail = {
-      autoStart = true;
+      scclAddress = containerIp;
       ephemeral = false;
-      privateNetwork = true;
       privateUsers = "no";
-      hostAddress = "10.69.0.1";
-      localAddress = containerIp;
-      hostBridge = "br-svc";
 
       bindMounts = {
         "/var/lib/stalwart" = {

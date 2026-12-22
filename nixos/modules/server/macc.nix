@@ -2,6 +2,7 @@
 
 let
   cfg = config.sccl.macc;
+  app = config.sccl.oci.apps.macc;
   domain = config.sccl.matrix.domain;
 in
 {
@@ -34,7 +35,7 @@ in
     # container env
     sops.templates."macc-env" = {
       content = ''
-        PORT=8787
+        PORT=${toString app.port}
         BIND_ADDRESS=0.0.0.0
         HS=http://10.69.0.19:6167
         HS_DOMAIN=${domain}
@@ -62,12 +63,12 @@ in
     '';
 
     # container
+    sccl.oci.apps.macc = {
+      uid = 20900;
+      port = 8787;
+      networkId = 12;
+    };
     virtualisation.oci-containers.containers.macc = {
-      image = "10.69.0.17:5000/scclie/macc:main";
-      autoStart = true;
-      pull = "never";
-      user = "20900:20900";
-      ports = [ "127.0.0.1:8787:8787" ];
       environmentFiles = [ "/etc/nixos/secrets/macc-env" ];
       extraOptions = [
         "--label=com.docker.compose.project=macc"
@@ -78,10 +79,6 @@ in
 
     systemd.services."docker-macc" = {
       after = lib.mkAfter [ "sops-install-secrets.service" ];
-      serviceConfig = {
-        Restart = lib.mkForce "always";
-        RestartSec = "5s";
-      };
     };
 
     # another one oauth2-proxy
@@ -127,10 +124,10 @@ in
 
       locations = {
         "= /healthz" = {
-          proxyPass = "http://127.0.0.1:8787";
+          proxyPass = app.upstream;
         };
         "/" = {
-          proxyPass = "http://127.0.0.1:8787";
+          proxyPass = app.upstream;
           extraConfig = ''
             auth_request /oauth2/auth;
             error_page 401 = /oauth2/sign_in;

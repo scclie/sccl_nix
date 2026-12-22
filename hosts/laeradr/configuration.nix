@@ -409,7 +409,7 @@
       sites."gif.sccl" = {
         domain = "gif.sccl.cc";
         facade = {
-          upstream = "http://127.0.0.1:8083";
+          inherit (config.sccl.oci.apps.gifs) upstream;
           apiPrefix = "/api";
           extraConfig = ''
             client_max_body_size 25m;

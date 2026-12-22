@@ -125,20 +125,6 @@ in {
       };
     };
 
-    virtualisation.docker = {
-      enable = true;
-      package = pkgs.callPackage ./docker-package.nix {};
-      storageDriver = "zfs";
-      daemon.settings = {
-        log-driver = "json-file";
-        log-opts = {
-          max-size = "10m";
-          max-file = "3";
-        };
-        insecure-registries = [ "10.69.0.17:5000" ];
-      };
-    };
-
     environment.systemPackages = with pkgs; [
       vim
       git

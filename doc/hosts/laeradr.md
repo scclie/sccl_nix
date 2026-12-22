@@ -43,6 +43,19 @@ features, overrides: [`hosts/laeradr/configuration.nix`](../../hosts/laeradr/con
 | `registry-ct` | `10.69.0.17` | 5000, internal only |
 | `matrix-ct` | `10.69.0.19` | 6167 |
 
+[`scclAddress`](../../nixos/modules/server/containers/nspawn.nix) → `br-svc`. ephemeral root except mail / vaultwarden.
+
+### oci / docker
+
+| app | ip | localhost | db |
+|---|---|---|---|
+| `gifs` | `172.30.10.2` | 8083 | `gif` |
+| `comments` | `172.30.11.2` | 3000 | `comments` |
+| `macc` | `172.30.12.2` | 8787 | – |
+| `mine-platform` | `172.30.13.2` | 8088 | `mine_platform` |
+
+[`sccl.oci.apps`](../../nixos/modules/server/containers/oci.nix) · `172.30.<networkId>.0/24` · `.1` gateway / `.2` app / `.3` migrations
+
 ## ## access
 
 | what | where |

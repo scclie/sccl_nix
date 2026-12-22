@@ -12,7 +12,8 @@ let
     && (builtins.stringLength id < 20 || builtins.lessThan id "18446744073709551616");
   allIds = cfg.adminDiscordIds ++ cfg.moderatorDiscordIds;
   environmentFile = "/etc/nixos/secrets/mine-platform-env";
-  image = "10.69.0.17:5000/scclie/mine-platform:main";
+  app = config.sccl.oci.apps.mine-platform;
+  image = config.virtualisation.oci-containers.containers.mine-platform.image;
   hardening = {
     # container runs as 20903:20903.
     NoNewPrivileges = true;
@@ -103,9 +104,9 @@ in {
       owner = "root";
       content = ''
         DATABASE_URL=postgresql://mine_platform:${config.sops.placeholder."mine-platform/db-password"}@10.69.0.1:5432/mine_platform
-        HTTP_LISTEN_ADDRESS=0.0.0.0:8088
+        HTTP_LISTEN_ADDRESS=0.0.0.0:${toString app.port}
         PUBLIC_ORIGIN=https://mine.pierdol.ing
-        ONE_ISLAND_STATUS_ADDRESS=172.30.13.1
+        ONE_ISLAND_STATUS_ADDRESS=${app.prefix}.1
         ONE_ISLAND_STATUS_PORT=25565
         ONE_ISLAND_WIPE_UNIX_SECONDS=1795608000
         ONE_ISLAND_GATUS_UPTIME_URL=https://status.sccl.cc/api/v1/endpoints/games_mine-skyblock-server/uptimes/7d
@@ -122,8 +123,8 @@ in {
 
     services.postgresql.authentication = lib.mkBefore ''
       local all mine_platform reject
-      host mine_platform mine_platform 172.30.13.2/32 scram-sha-256
-      host mine_platform mine_platform 172.30.13.3/32 scram-sha-256
+      host mine_platform mine_platform ${app.prefix}.2/32 scram-sha-256
+      host mine_platform mine_platform ${app.prefix}.3/32 scram-sha-256
       host mine_platform all all reject
       host all mine_platform all reject
     '';
@@ -195,34 +196,28 @@ in {
         RemainAfterExit = true;
         ExecStart = lib.concatStringsSep " " [
           "${pkgs.docker}/bin/docker run --rm --name=mine-platform-migrate"
-          "--pull=never --user=20903:20903 --network=sccl-mine-platform --ip=172.30.13.3"
+          "--pull=never --user=${toString app.uid}:${toString app.uid} --network=sccl-mine-platform --ip=${app.prefix}.3"
           "--env-file=${environmentFile}"
           "--env=SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
           "--volume=${config.security.pki.caBundle}:/etc/ssl/certs/ca-certificates.crt:ro"
           "--cap-drop=ALL --security-opt=no-new-privileges:true --read-only"
-          "--pids-limit=256 --memory=768m --cpus=2 --tmpfs=/tmp:rw,nosuid,nodev,noexec,size=64m"
+          "--pids-limit=${toString app.pids} --memory=${toString app.memoryMiB}m --cpus=${toString app.cpus} --tmpfs=/tmp:rw,nosuid,nodev,noexec,size=64m"
           "${image} --migrate-only"
         ];
         ExecStopPost = "-${pkgs.docker}/bin/docker rm -f mine-platform-migrate";
       };
     };
 
-    virtualisation.oci-containers.containers.mine-platform = {
-      inherit image;
-      autoStart = true;
-      pull = "never";
-      user = "20903:20903";
-      ports = [ "127.0.0.1:8088:8088" ];
-      environmentFiles = [ environmentFile ];
+    sccl.oci.apps.mine-platform = {
+      uid = 20903;
+      port = 8088;
+      networkId = 13;
+      bridge = "br-mine";
+      hostPorts = [ 5432 25565 ];
+      migrationUnit = "mine-platform-migrate.service";
     };
-
-    systemd.services.docker-mine-platform = {
-      requires = [ "mine-platform-migrate.service" ];
-      after = [ "mine-platform-migrate.service" ];
-      serviceConfig = {
-        Restart = lib.mkForce "always";
-        RestartSec = "5s";
-      };
+    virtualisation.oci-containers.containers.mine-platform = {
+      environmentFiles = [ environmentFile ];
     };
 
     sccl.sites = {
@@ -231,7 +226,7 @@ in {
         domain = "mine.pierdol.ing";
         assetCacheControl = "no-cache"; # css/js and module imports use stable url-s.
         facade = {
-          upstream = "http://127.0.0.1:8088";
+          inherit (app) upstream;
           apiPrefix = "/api";
         };
       };

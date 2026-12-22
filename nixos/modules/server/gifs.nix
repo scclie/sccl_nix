@@ -1,6 +1,7 @@
 { config, lib, pkgs, ... }:
 let
   cfg = config.sccl.gifs;
+  app = config.sccl.oci.apps.gifs;
 in {
   options.sccl.gifs = {
     enable = lib.mkEnableOption "gif.sccl.cc API backend (OCI container, deployed by Forgejo CI)";
@@ -32,7 +33,7 @@ in {
         DISCORD_REDIRECT_URI=https://gif.sccl.cc/api/auth/callback
         TURNSTILE_SITE_KEY=${config.sops.placeholder."gif/turnstile-site-key"}
         TURNSTILE_SECRET_KEY=${config.sops.placeholder."gif/turnstile-secret-key"}
-        PORT=8083
+        PORT=${toString app.port}
         ${lib.optionalString config.sccl.kanidm.enable ''
         KANIDM_ISSUER=https://id.pierdol.ing/oauth2/openid/gif
         KANIDM_CLIENT_ID=gif
@@ -45,21 +46,20 @@ in {
       mode = "0400";
     };
 
-    virtualisation.oci-containers = {
-      backend = "docker";
-      containers.gifs = {
-        image = "10.69.0.17:5000/scclie/gif:main";
-        autoStart = true;
-        pull = "never"; # sccl-deploy-images pulls and tags the approved digest
-        user = "20901:20901";
-        volumes = [ "/tank/gifs:/var/gifs" ];
-        ports = [ "127.0.0.1:8083:8083" ];
-        environment = {
-          NODE_OPTIONS = "--use-openssl-ca";
-          TRUSTED_PROXY_IPS = "172.30.10.1";
-        };
-        environmentFiles = [ "/etc/nixos/secrets/gif-env" ];
+    sccl.oci.apps.gifs = {
+      repository = "gif";
+      uid = 20901;
+      port = 8083;
+      networkId = 10;
+      database = "gif";
+    };
+    virtualisation.oci-containers.containers.gifs = {
+      volumes = [ "/tank/gifs:/var/gifs" ];
+      environment = {
+        NODE_OPTIONS = "--use-openssl-ca";
+        TRUSTED_PROXY_IPS = "${app.prefix}.1";
       };
+      environmentFiles = [ "/etc/nixos/secrets/gif-env" ];
     };
 
     systemd.tmpfiles.rules = [
@@ -69,14 +69,6 @@ in {
 
     systemd.services."docker-gifs" = {
       after = lib.mkAfter [ "sops-install-secrets.service" ];
-      serviceConfig = {
-        Restart = lib.mkForce "always";
-        RestartSec = "5s";
-      };
-    };
-
-    virtualisation.docker.autoPrune = {
-      enable = true;
     };
 
     systemd.services.gifs-db = {

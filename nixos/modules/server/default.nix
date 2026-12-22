@@ -2,7 +2,9 @@
 
 {
   imports = [
-    ./lib.nix
+    ./containers/nspawn.nix
+    ./containers/docker.nix
+    ./containers/oci.nix
     ./base.nix
     ./security.nix
     ./wireguard.nix

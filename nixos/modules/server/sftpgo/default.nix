@@ -29,12 +29,7 @@ in {
     };
 
     containers.files-ct = {
-      autoStart = true;
-      ephemeral = true;
-      privateNetwork = true;
-      hostAddress = "10.69.0.1";
-      localAddress = "10.69.0.11";
-      hostBridge = "br-svc";
+      scclAddress = "10.69.0.11";
 
       bindMounts = {
         "/var/lib/sftpgo" = {
