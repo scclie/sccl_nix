@@ -41,7 +41,8 @@ scrape / rules: 15s.
 | metrics dataset | 50gb quota, auto snapshots off |
 | loki | `/tank/mon/loki`, no retention set |
 | container journals | `/tank/mon/journal/<container>`, 256m each |
-| gatus db | `/tank/mon/gatus/db` |
+| gatus db | `/tank/mon/gatus/db`, `gatus:gatus` |
+| gatus pre-migration copy | `/tank/mon/gatus-before-hardening/` (keep the wal with the db) |
 | infra dashboards | [jsonnet](../nixos/modules/server/monitoring/dashboards/) |
 | [security](../nixos/modules/server/monitoring/dashboards/security.jsonnet) | ssh logins, fail2ban, nginx probes, wireguard and ingress by service |
 | [power, storage](../nixos/modules/server/monitoring/dashboards/hardware.jsonnet) | cpu watts and kwh, ssd wear, lifetime host i/o, nand erase cycles and zfs arc reads |

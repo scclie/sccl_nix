@@ -1,10 +1,43 @@
 { config, lib, pkgs, ... }:
 let
   cfg = config.sccl.status;
+  data = "/tank/mon/gatus";
+  storageRules = pkgs.writeText "gatus-storage.conf" ''
+    d ${data} 0700 gatus gatus -
+    z ${data}/db 0600 gatus gatus -
+    z ${data}/db-wal 0600 gatus gatus -
+    z ${data}/db-shm 0600 gatus gatus -
+    z ${data}/db-journal 0600 gatus gatus -
+  '';
+  prepareStorage = pkgs.writeShellScript "gatus-storage" ''
+    set -euo pipefail
+    export PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.systemd ]}
+    # sqlite keeps the good shit in the wal. copy it while gatus is down.
+    backup=${data}-before-hardening
+    files=( ${data}/db{,-wal,-shm,-journal} )
+    if [[ -O ${data}/db && -f ${data}/db && ! -e "$backup" ]]; then
+      tmp=$(mktemp -d "$backup.XXXXXX")
+      trap 'rm -rf -- "$tmp"' EXIT
+      for file in "''${files[@]}"; do
+        if [[ -f "$file" ]]; then
+          cp -P -- "$file" "$tmp/"
+        fi
+      done
+      mv -T -- "$tmp" "$backup"
+      trap - EXIT
+    fi
+    # tmpfiles refuses gatus -> root transitions, including wal files after rollback
+    for file in "''${files[@]}"; do
+      if [[ -f "$file" ]]; then
+        chown -h --from=root gatus:gatus "$file"
+      fi
+    done
+    systemd-tmpfiles --create ${storageRules}
+  '';
 
   gatusConfig = {
     web = {
-      address = "0.0.0.0";
+      address = "127.0.0.1";
       port = 8080;
     };
     ui = {
@@ -13,7 +46,7 @@ let
     };
     storage = {
       type = "sqlite";
-      path = "/tank/mon/gatus/db";
+      path = "${data}/db";
     };
     endpoints = map (ep: {
       name = ep.name;
@@ -61,21 +94,24 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    # Ensure data directory exists
-    system.activationScripts.gatus-dirs = lib.mkAfter ''
-      mkdir -p /tank/mon/gatus
-    '';
+    users.groups.gatus = {};
+    users.users.gatus = { isSystemUser = true; group = "gatus"; };
 
     systemd.services.gatus = {
       description = "Gatus status page";
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
       wantedBy = [ "multi-user.target" ];
-      serviceConfig = {
+      unitConfig.RequiresMountsFor = data;
+      unitConfig.AssertPathIsMountPoint = "/tank/mon";
+      serviceConfig = (import ../network-sandbox.nix) // {
+        User = "gatus";
+        Group = "gatus";
+        ExecStartPre = "+${prepareStorage}";
+        ReadWritePaths = [ data ];
         ExecStart = "${pkgs.gatus}/bin/gatus";
         Restart = "always";
         RestartSec = 5;
-        StateDirectory = "gatus";
       };
       environment = {
         GATUS_CONFIG_PATH = "${gatusConfigFile}";

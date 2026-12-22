@@ -72,16 +72,15 @@ in {
     };
     sops.secrets."oauth2-proxy/cookie-secret" = {
       sopsFile = ../../../secrets/apps.yaml;
-      owner = "oauth2-proxy";
-      group = "oauth2-proxy";
+      mode = "0400";
+      restartUnits = [ "oauth2-proxy.service" ];
     };
 
     # oauth2-proxy needs to read its own copy of the client secret
     sops.templates."oauth2proxy-client-secret" = {
       content = "${config.sops.placeholder."kanidm/oauth2-oauth2proxy-secret"}";
-      owner = "oauth2-proxy";
-      group = "oauth2-proxy";
       mode = "0400";
+      restartUnits = [ "oauth2-proxy.service" ];
     };
 
     # rendered on the host; grafana reads the client secret from its env

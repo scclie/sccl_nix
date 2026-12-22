@@ -19,17 +19,15 @@ in
     # oauth2-proxy instance is a manual unit
     sops.secrets."oauth2-proxy-macc/cookie-secret" = {
       sopsFile = ../../../secrets/apps.yaml;
-      owner = "macc";
-      group = "macc";
       mode = "0400";
+      restartUnits = [ "oauth2-proxy-macc.service" ];
     };
 
     # oauth2-proxy reads kanidm client secret
     sops.templates."macc-oauth2-client-secret" = {
       content = "${config.sops.placeholder."kanidm/oauth2-macc-secret"}";
-      owner = "macc";
-      group = "macc";
       mode = "0400";
+      restartUnits = [ "oauth2-proxy-macc.service" ];
     };
 
     # container env
@@ -92,7 +90,7 @@ in
           --provider=oidc \
           --oidc-issuer-url=https://id.${domain}/oauth2/openid/macc \
           --client-id=macc \
-          --client-secret-file=${config.sops.templates."macc-oauth2-client-secret".path} \
+          --client-secret-file="$CREDENTIALS_DIRECTORY/client-secret" \
           --email-domain=* \
           --http-address=127.0.0.1:4181 \
           --upstream=static://202 \
@@ -100,18 +98,19 @@ in
           --reverse-proxy \
           --trusted-proxy-ip=127.0.0.1 \
           --cookie-domain=.${domain} \
-          --cookie-secret-file=${config.sops.secrets."oauth2-proxy-macc/cookie-secret".path} \
+          --cookie-secret-file="$CREDENTIALS_DIRECTORY/cookie-secret" \
           --cookie-secure=true \
           --whitelist-domain=.${domain}
       '';
-      serviceConfig = {
+      serviceConfig = (import ./network-sandbox.nix) // {
         User = "macc";
         Group = "macc";
+        LoadCredential = [
+          "client-secret:${config.sops.templates."macc-oauth2-client-secret".path}"
+          "cookie-secret:${config.sops.secrets."oauth2-proxy-macc/cookie-secret".path}"
+        ];
         Restart = "on-failure";
         RestartSec = 5;
-        NoNewPrivileges = true;
-        ProtectSystem = "strict";
-        ProtectHome = true;
       };
     };
 

@@ -107,6 +107,10 @@ in {
     inherit pkgs;
     prompp = self.packages.${system}.prompp;
   } // {
+    service-hardening = import ./nixos/modules/server/hardening-test.nix {
+      inherit pkgs;
+      host = hostsAttrSet.laeradr;
+    };
     containers = import ./nixos/modules/server/containers/checks.nix {
       inherit pkgs;
       host = hostsAttrSet.laeradr;

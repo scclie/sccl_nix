@@ -132,7 +132,9 @@ in {
       after = [ "nginx.service" "kanidm.service" ];
       wants = [ "nginx.service" "kanidm.service" ];
       startLimitIntervalSec = 0;
-      serviceConfig.RestartSec = "10s";
+      serviceConfig = (import ../network-sandbox.nix) // {
+        RestartSec = "10s";
+      };
     };
 
     sccl.proxy.sites = {
