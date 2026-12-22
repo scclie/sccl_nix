@@ -50,3 +50,25 @@ body {
   background: var(--color-accent);
   color: var(--color-accent-contrast) !important;
 }
+
+/* commit checks and actions runs/jobs */
+svg.commit-status.octicon-check,
+:is(.run-list, #repo-action-view) svg.octicon-check-circle-fill.green {
+  --status-image: url("/assets/img/sccl-ok.png");
+}
+
+svg.commit-status.octicon-x,
+:is(.run-list, #repo-action-view) svg.octicon-x-circle-fill.red {
+  --status-image: url("/assets/img/sccl-no.png");
+}
+
+svg.commit-status:is(.octicon-check, .octicon-x),
+:is(.run-list, #repo-action-view) svg:is(.octicon-check-circle-fill.green, .octicon-x-circle-fill.red) {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  flex-shrink: 0;
+  fill: transparent;
+  background: var(--status-image) center / contain no-repeat;
+}

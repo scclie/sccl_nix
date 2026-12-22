@@ -32,6 +32,8 @@ in {
         RemainAfterExit = true;
       };
       script = ''
+        install -Dm644 ${./ok.png} /tank/forgejo/custom/public/assets/img/sccl-ok.png
+        install -Dm644 ${./no.png} /tank/forgejo/custom/public/assets/img/sccl-no.png
         install -Dm644 ${themeNordCss} /tank/forgejo/custom/public/assets/css/theme-nord-sccl.css
         for w in Regular Italic SemiBold SemiBoldItalic Bold BoldItalic; do
           install -Dm644 ${pkgs.cascadia-code}/share/fonts/truetype/CascadiaCode-$w.ttf \
