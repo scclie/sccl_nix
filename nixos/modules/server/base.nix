@@ -71,7 +71,7 @@ in {
       };
       # ssh only to lan + wg
       listenAddresses = [
-        { addr = "192.168.0.10"; }
+        { addr = cfg.hostIp; }
         { addr = "10.100.0.1"; }
       ];
     };

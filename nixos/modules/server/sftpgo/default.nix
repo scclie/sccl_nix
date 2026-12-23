@@ -1,7 +1,35 @@
 { config, lib, pkgs, ... }:
 let
   cfg = config.sccl.sftpgo;
-  themeCss = ./sftpgo-nord-sccl.css;
+  backend = "http://${config.containers.files-ct.scclAddress}";
+  theme = ''
+    sub_filter '</head>' '<link rel="stylesheet" href="/assets/css/sftpgo-nord-sccl.css"></head>';
+    sub_filter_once on;
+    sub_filter_types text/html;
+    proxy_set_header Accept-Encoding "";
+  '';
+  assets = ''
+    location = /assets/css/sftpgo-nord-sccl.css {
+      alias ${./sftpgo-nord-sccl.css};
+      add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+    location /assets/fonts/ {
+      alias /tank/forgejo/custom/public/assets/fonts/;
+      add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+  '';
+  lanHost = port: extraConfig: {
+    default = true;
+    listen = [{ addr = config.sccl.server.hostIp; inherit port; ssl = true; }];
+    serverName = "files-lan.${config.sccl.server.domain}";
+    onlySSL = true;
+    sslCertificate = "/var/lib/lan-certs/files-lan.pem";
+    sslCertificateKey = "/var/lib/lan-certs/files-lan.key";
+    locations."/" = {
+      proxyPass = "${backend}:${toString port}";
+      inherit extraConfig;
+    };
+  };
 in {
   options.sccl.sftpgo = {
     enable = lib.mkEnableOption "SFTPGo file sharing";
@@ -165,78 +193,25 @@ in {
 
     sccl.proxy.sites = {
       files = {
-        upstream = "http://10.69.0.11:8080";
-        extraConfig = ''
-          client_max_body_size 100m;
-          sub_filter '</head>' '<link rel="stylesheet" href="/assets/css/sftpgo-nord-sccl.css"></head>';
-          sub_filter_once on;
-          sub_filter_types text/html;
-          proxy_set_header Accept-Encoding "";
-        '';
+        upstream = "${backend}:8080";
+        extraConfig = "client_max_body_size 100m;\n" + theme;
         extraServerConfig = ''
           location ~ ^/direct/(?<share_id>[A-Za-z0-9_-]+)/(?<file_name>[^/\s]+\.[^/\s]+)$ {
             rewrite ^ /web/client/pubshares/$share_id?compress=false break;
-            proxy_pass http://10.69.0.11:8080;
+            proxy_pass ${backend}:8080;
             proxy_hide_header Content-Disposition;
             add_header Content-Disposition "inline; filename=\"$file_name\"" always;
           }
-          location = /assets/css/sftpgo-nord-sccl.css {
-            alias ${themeCss};
-            add_header Cache-Control "public, max-age=31536000, immutable";
-          }
-          location /assets/fonts/ {
-            alias /tank/forgejo/custom/public/assets/fonts/;
-            add_header Cache-Control "public, max-age=31536000, immutable";
-          }
-        '';
+        '' + assets;
       };
     };
 
     services.nginx.virtualHosts = {
-      # webdav lan only
-      "files-lan" = {
-        default = true;
-        listen = [{ addr = "192.168.0.10"; port = 8081; ssl = true; }];
-        serverName = "files-lan.${config.sccl.server.domain}";
-        onlySSL = true;
-        sslCertificate = "/var/lib/lan-certs/files-lan.pem";
-        sslCertificateKey = "/var/lib/lan-certs/files-lan.key";
-        locations."/" = {
-          proxyPass = "http://10.69.0.11:8081";
-          extraConfig = ''
-            client_max_body_size 0;
-            proxy_request_buffering off;
-          '';
-        };
-      };
-      # admin sftpgo lan only
-      "files-lan-admin" = {
-        default = true;
-        listen = [{ addr = "192.168.0.10"; port = 8082; ssl = true; }];
-        serverName = "files-lan.${config.sccl.server.domain}";
-        onlySSL = true;
-        sslCertificate = "/var/lib/lan-certs/files-lan.pem";
-        sslCertificateKey = "/var/lib/lan-certs/files-lan.key";
-        locations."/" = {
-          proxyPass = "http://10.69.0.11:8082";
-          extraConfig = ''
-            sub_filter '</head>' '<link rel="stylesheet" href="/assets/css/sftpgo-nord-sccl.css"></head>';
-            sub_filter_once on;
-            sub_filter_types text/html;
-            proxy_set_header Accept-Encoding "";
-          '';
-        };
-        extraConfig = ''
-          location = /assets/css/sftpgo-nord-sccl.css {
-            alias ${themeCss};
-            add_header Cache-Control "public, max-age=31536000, immutable";
-          }
-          location /assets/fonts/ {
-            alias /tank/forgejo/custom/public/assets/fonts/;
-            add_header Cache-Control "public, max-age=31536000, immutable";
-          }
-        '';
-      };
+      files-lan = lanHost 8081 ''
+        client_max_body_size 0;
+        proxy_request_buffering off;
+      '';
+      files-lan-admin = lanHost 8082 theme // { extraConfig = assets; };
     };
 
     networking.firewall.allowedTCPPorts = [ 8081 8082 ];

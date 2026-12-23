@@ -40,7 +40,7 @@ in {
 
     # the host resolver returns cloudflare IPv6 for pierdol.ing (no route),
     # which makes lk-jwt-service time out talking to the homeserver
-    networking.hosts."192.168.0.10" = [ "pierdol.ing" ];
+    networking.hosts.${config.sccl.server.hostIp} = [ cfg.domain ];
 
     services.livekit = {
       enable = true;

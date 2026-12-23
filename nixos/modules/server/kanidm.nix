@@ -33,7 +33,7 @@ in {
     };
     users.users.kanidm.extraGroups = [ "acme" ];
 
-    networking.hosts."192.168.0.10" = [ "id.${cfg.domain}" ];
+    networking.hosts.${config.sccl.server.hostIp} = [ "id.${cfg.domain}" ];
 
     services.kanidm.client.enable = true;
     services.kanidm.client.settings.uri = "https://id.${cfg.domain}";

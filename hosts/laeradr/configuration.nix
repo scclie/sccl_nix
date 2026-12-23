@@ -35,7 +35,7 @@
       extraZones = [
         (import ../../nixos/modules/server/dns-records-pierdolling.nix {
           domain = "pierdol.ing";
-          serverIp = "192.168.0.10";
+          serverIp = config.sccl.dns.hostIp;
         } // { name = "pierdol.ing"; })
       ];
     };
