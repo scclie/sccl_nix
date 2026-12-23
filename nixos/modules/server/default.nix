@@ -23,7 +23,7 @@
     ./mail.nix
     ./monitoring
     ./status
-    ./backup.nix
+    ./backup
     ./minecraft.nix
     ./valheim
     ./matrix

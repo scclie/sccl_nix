@@ -146,6 +146,10 @@ in {
     inherit pkgs;
     prompp = self.packages.${system}.prompp;
   } // {
+    backup = import ./nixos/modules/server/backup/test.nix {
+      inherit pkgs;
+      host = hostsAttrSet.laeradr;
+    };
     oci-deploy = import ./nixos/modules/server/containers/deploy-test.nix {
       inherit pkgs;
       host = hostsAttrSet.laeradr;

@@ -307,7 +307,7 @@
     };
     backup = {
       enable = true;
-      resticRepository = "s3:s3.amazonaws.com/backups-sccl";
+      # resticRepository = "s3:https://s3.<region>.backblazeb2.com/<bucket>/laeradr";
     };
 
     # this shit is actually more convenient than obsidian,

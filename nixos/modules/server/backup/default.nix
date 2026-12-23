@@ -1,14 +1,24 @@
 { config, lib, pkgs, ... }:
 let
   cfg = config.sccl.backup;
+  offsite = cfg.resticRepository != null;
+  restic = pkgs.writeShellScriptBin "restic-laeradr" ''
+    set -eu
+    export RESTIC_REPOSITORY=${lib.escapeShellArg cfg.resticRepository}
+    export RESTIC_PASSWORD_FILE=${lib.escapeShellArg cfg.resticPasswordFile}
+    AWS_ACCESS_KEY_ID=$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg cfg.resticS3AccessKeyFile})
+    AWS_SECRET_ACCESS_KEY=$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg cfg.resticS3SecretKeyFile})
+    export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+    exec ${pkgs.restic}/bin/restic "$@"
+  '';
 in {
   options.sccl.backup = {
     enable = lib.mkEnableOption "sanoid + restic backups";
 
     resticRepository = lib.mkOption {
-      type = lib.types.str;
-      default = "";
-      description = "restic repository URL (S3-compatible)";
+      type = lib.types.nullOr lib.types.nonEmptyStr;
+      default = null;
+      description = "dedicated restic repository; null keeps offsite backups disabled";
     };
 
     resticPasswordFile = lib.mkOption {
@@ -76,46 +86,28 @@ in {
     };
 
     # Restic offsite backup
-    sops.secrets."restic/password" = {
-      sopsFile = ../../../secrets/apps.yaml;
-    };
-    sops.secrets."restic/s3-access-key" = {
-      sopsFile = ../../../secrets/apps.yaml;
-    };
-    sops.secrets."restic/s3-secret-key" = {
-      sopsFile = ../../../secrets/apps.yaml;
-    };
+    sops.secrets = lib.mkIf offsite (lib.genAttrs [
+      "restic/password" "restic/s3-access-key" "restic/s3-secret-key"
+    ] (_: { sopsFile = ../../../../secrets/apps.yaml; }));
+    environment.systemPackages = lib.optional offsite restic;
 
-    systemd.services.restic-backup = {
+    systemd.services.restic-backup = lib.mkIf offsite {
       description = "Restic offsite backup";
-      after = [ "network-online.target" ];
+      after = [ "network-online.target" "postgresql.service" "sops-install-secrets.service" ];
+      requires = [ "postgresql.service" ];
       wants = [ "network-online.target" ];
+      path = [ restic config.boot.zfs.package pkgs.util-linux config.services.postgresql.package ];
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = pkgs.writeShellScript "restic-backup" ''
-          set -euo pipefail
-
-          export AWS_ACCESS_KEY_ID=$(cat ${cfg.resticS3AccessKeyFile})
-          export AWS_SECRET_ACCESS_KEY=$(cat ${cfg.resticS3SecretKeyFile})
-
-          ${pkgs.restic}/bin/restic backup \
-            --repo ${cfg.resticRepository} \
-            --password-file ${cfg.resticPasswordFile} \
-            --verbose \
-            /tank/data /tank/forgejo /tank/db /tank/mail /tank/vw /tank/mon /tank/apps /tank/discord-bridge /tank/gifs /tank/murmur /tank/sites /tank/matrix /tank/macc /tank/valheim
-
-          ${pkgs.restic}/bin/restic forget \
-            --repo ${cfg.resticRepository} \
-            --password-file ${cfg.resticPasswordFile} \
-            --keep-daily 7 \
-            --keep-weekly 4 \
-            --keep-monthly 3 \
-            --prune
-        '';
+        RuntimeDirectory = "restic-backup";
+        RuntimeDirectoryMode = "0700";
+        UMask = "0077";
+        TimeoutStartSec = "4h";
       };
+      script = builtins.readFile ./backup.sh;
     };
 
-    systemd.timers.restic-backup = {
+    systemd.timers.restic-backup = lib.mkIf offsite {
       description = "Daily restic backup";
       wantedBy = [ "timers.target" ];
       timerConfig = {

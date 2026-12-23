@@ -108,13 +108,12 @@ datasets, quotas: [disko.nix](../../hosts/laeradr/disko.nix).
 | what | schedule / keep |
 |---|---|
 | sanoid | hourly 24 / daily 7 / weekly 4 / monthly 3 |
-| restic | daily, `restic-backup.timer`; daily 7 / weekly 4 / monthly 3 |
-| offsite repo | `s3:s3.amazonaws.com/backups-sccl` |
+| restic | off until `sccl.backup.resticRepository` is set · daily 7 / weekly 4 / monthly 3 |
+| offsite | private backblaze b2 via s3 · first 10 gb shared across account |
 
-**gaps:** sanoid is not recursive; restic misses `/tank/sftpgo` and
-`/tank/silverbullet`.
+**scope:** postgres dump (all databases + roles), kanidm, vaultwarden, mail, matrix, minecraft, silverbullet, macc, gifs, murmur, discord bridge, forgejo metadata + attachments + lfs.
 
-paths / policy: [backup.nix](../../nixos/modules/server/backup.nix).
+**skipped:** sftpgo files, forgejo git repositories + archive cache, registry, sites, metrics, valheim. check both git mirrors separately. sanoid is not recursive.
 
 ## ## config
 

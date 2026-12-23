@@ -40,7 +40,7 @@ flakes + home-manager + disko + sops-nix.
 - docker layers (nixery) - [grahamc](https://grahamc.com/blog/nix-and-layered-docker-images/) / [tazjin](https://tazj.in/blog/nixery-layers)
 - nix2container (skipping the tarball bullshit) - [lewo](https://lewo.abesis.fr/posts/nix-build-container-image/)
 - socket activation - [vincent bernat](https://vincent.bernat.ch/en/blog/2018-systemd-golang-socket-activation)
-- nixos tests - [nix.dev](https://nix.dev/tutorials/nixos/build-and-deploy/integration-testing-using-virtual-machines) / [nixcademy](https://nixcademy.com/posts/faster-cheaper-nixos-integration-tests-with-containers)
+- nixos vm tests - [nix.dev](https://nix.dev/tutorials/nixos/build-and-deploy/integration-testing-using-virtual-machines) / [nixcademy](https://nixcademy.com/posts/faster-cheaper-nixos-integration-tests-with-containers)
 
 ## ## license
 
