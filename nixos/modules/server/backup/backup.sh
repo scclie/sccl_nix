@@ -28,7 +28,6 @@ for path in "${paths[@]}"; do
 done
 
 restic-laeradr backup "${paths[@]}" \
-  --exclude /tank/forgejo/.zfs/snapshot/sccl-restic/repositories \
   --exclude /tank/forgejo/.zfs/snapshot/sccl-restic/data/repo-archive
 trap - EXIT
 cleanup

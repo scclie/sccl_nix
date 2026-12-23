@@ -111,9 +111,9 @@ datasets, quotas: [disko.nix](../../hosts/laeradr/disko.nix).
 | restic | `restic-backup.timer`: daily 7 / weekly 4 / monthly 3 |
 | offsite | backblaze b2 via s3: bucket `laeradr`, prefix `laeradr/` |
 
-**scope:** postgres dump (all databases + roles), kanidm, vaultwarden, mail, matrix, minecraft, silverbullet, macc, gifs, murmur, discord bridge, forgejo metadata + attachments + lfs.
+**scope:** postgres dump (all databases + roles), kanidm, vaultwarden, mail, matrix, minecraft, silverbullet, macc, gifs, murmur, discord bridge, all forgejo git repositories (including private ones) + metadata + attachments + lfs.
 
-**skipped:** sftpgo files, forgejo git repositories + archive cache, registry, sites, metrics, valheim. check both git mirrors separately. sanoid is not recursive.
+**skipped:** sftpgo files, forgejo archive cache (`data/repo-archive`), registry, sites, metrics, valheim. sanoid is not recursive.
 
 ## ## config
 
